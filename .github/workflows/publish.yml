@@ -3,6 +3,18 @@ name: publish
 on:
   release:
     types: [published]
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+env:
+  MOD_NAME: Sulfur Cubes+
+  MODRINTH_ID: 7MGKLa7i
+  CURSEFORGE_ID: 1507685
 
 jobs:
   publish:
@@ -10,29 +22,113 @@ jobs:
     permissions:
       contents: read
     steps:
+      - name: find release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          tag="${EVENT_TAG:-$(gh release view -R "$GITHUB_REPOSITORY" --json tagName -q .tagName)}"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          {
+            echo "changelog<<CHANGELOG_EOF"
+            gh release view "$tag" -R "$GITHUB_REPOSITORY" --json body -q .body
+            echo "CHANGELOG_EOF"
+          } >> "$GITHUB_OUTPUT"
+      - name: check which platforms are missing the release
+        id: check
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import urllib.request
+
+          tag = os.environ["TAG"]
+          version = tag.lstrip("vV")
+          scheduled = os.environ["EVENT"] == "schedule"
+
+          def get(url):
+              req = urllib.request.Request(url, headers={"User-Agent": "fweigel-dev-publish"})
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  return json.load(resp)
+
+          def missing(published):
+              try:
+                  return not published()
+              except Exception as e:
+                  print(f"Lookup failed: {e}")
+                  return not scheduled
+
+          modrinth = missing(lambda: any(
+              v["version_number"] == version
+              for v in get(f"https://api.modrinth.com/v2/project/{os.environ['MODRINTH_ID']}/version")))
+          curseforge = missing(lambda: any(
+              f.get("display", "").endswith(tag) or f"-{version}.jar" in f.get("name", "")
+              for f in get(f"https://api.cfwidget.com/{os.environ['CURSEFORGE_ID']}")["files"]))
+
+          print(f"{tag}: Modrinth {'missing' if modrinth else 'published'}, CurseForge {'missing' if curseforge else 'published'}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"modrinth={str(modrinth).lower()}\n")
+              out.write(f"curseforge={str(curseforge).lower()}\n")
+              out.write(f"any={str(modrinth or curseforge).lower()}\n")
+          PY
       - name: checkout repository
+        if: steps.check.outputs.any == 'true'
         uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.release.outputs.tag }}
       - name: validate gradle wrapper
+        if: steps.check.outputs.any == 'true'
         uses: gradle/actions/wrapper-validation@v4
       - name: setup jdk
+        if: steps.check.outputs.any == 'true'
         uses: actions/setup-java@v5
         with:
           java-version: '25'
           distribution: 'oracle'
       - name: make gradle wrapper executable
+        if: steps.check.outputs.any == 'true'
         run: chmod +x ./gradlew
       - name: build
+        if: steps.check.outputs.any == 'true'
         run: ./gradlew build
-      - name: publish to modrinth and curseforge
+      - name: publish to modrinth
+        id: modrinth
+        if: steps.check.outputs.modrinth == 'true'
+        continue-on-error: true
         uses: Kir-Antipov/mc-publish@v3.3
         with:
-          modrinth-id: 7MGKLa7i
+          modrinth-id: ${{ env.MODRINTH_ID }}
           modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
-          curseforge-id: 1507685
-          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          modrinth-unfeature-mode: none
           files: build/libs/!(*-@(sources|javadoc)).jar
-          name: Sulfur Cubes+ ${{ github.event.release.tag_name }}
-          changelog: ${{ github.event.release.body }}
+          name: ${{ env.MOD_NAME }} ${{ steps.release.outputs.tag }}
+          changelog: ${{ steps.release.outputs.changelog }}
           loaders: fabric
           java: 25
-          modrinth-unfeature-mode: none
+      - name: publish to curseforge
+        id: curseforge
+        if: steps.check.outputs.curseforge == 'true'
+        continue-on-error: true
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          curseforge-id: ${{ env.CURSEFORGE_ID }}
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          files: build/libs/!(*-@(sources|javadoc)).jar
+          name: ${{ env.MOD_NAME }} ${{ steps.release.outputs.tag }}
+          changelog: ${{ steps.release.outputs.changelog }}
+          loaders: fabric
+          java: 25
+      - name: report
+        if: always() && steps.check.outputs.any == 'true'
+        env:
+          MODRINTH: ${{ steps.modrinth.outcome }}
+          CURSEFORGE: ${{ steps.curseforge.outcome }}
+        run: |
+          echo "Modrinth: ${MODRINTH:-already published}, CurseForge: ${CURSEFORGE:-already published}" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$MODRINTH" = failure ] || [ "$CURSEFORGE" = failure ]; then
+            echo "::warning::Upload did not go through. The scheduled run retries every 6 hours."
+          fi
