@@ -32,6 +32,10 @@ public class SulfurCubeCommandBlock extends net.minecraft.world.level.BaseComman
                 cube.getRotationVector(),
                 level,
                 LevelBasedPermissionSet.GAMEMASTER,
+                //? if <26.3 {
+                /*this.getName().getString(),
+                cube.getDisplayName(),
+                *///?}
                 level.getServer(),
                 cube);
     }

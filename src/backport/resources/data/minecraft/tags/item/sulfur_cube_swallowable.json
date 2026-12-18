@@ -1,0 +1,29 @@
+{
+  "values": [
+    "#minecraft:sulfur_cube_archetype/bouncy",
+    "#minecraft:sulfur_cube_archetype/regular",
+    "#minecraft:sulfur_cube_archetype/slow_flat",
+    "#minecraft:sulfur_cube_archetype/fast_flat",
+    "#minecraft:sulfur_cube_archetype/light",
+    "#minecraft:sulfur_cube_archetype/fast_sliding",
+    "#minecraft:sulfur_cube_archetype/slow_sliding",
+    "#minecraft:sulfur_cube_archetype/sticky",
+    "#minecraft:sulfur_cube_archetype/high_resistance",
+    "#minecraft:sulfur_cube_archetype/explosive",
+    "#minecraft:sulfur_cube_archetype/hot",
+    "#minecraft:sulfur_cube_archetype/slow_bouncy",
+    "#minecraft:sulfur_cube_archetype/cold",
+    "#sulfurcubesplus:sulfur_cube_archetype/explosive",
+    "#sulfurcubesplus:sulfur_cube_archetype/cactus",
+    "#sulfurcubesplus:sulfur_cube_archetype/workstation",
+    "#sulfurcubesplus:sulfur_cube_archetype/redstone",
+    "#sulfurcubesplus:sulfur_cube_archetype/dried_ghast",
+    "#sulfurcubesplus:sulfur_cube_archetype/heavy_core",
+    "#sulfurcubesplus:sulfur_cube_archetype/netherite",
+    "#sulfurcubesplus:sulfur_cube_archetype/powder_snow",
+    "#sulfurcubesplus:sulfur_cube_archetype/sponge",
+    "#sulfurcubesplus:sulfur_cube_archetype/command_block",
+    "#sulfurcubesplus:sulfur_cube_archetype/end_rod",
+    "#sulfurcubesplus:sulfur_cube_archetype/copper_bulb"
+  ]
+}

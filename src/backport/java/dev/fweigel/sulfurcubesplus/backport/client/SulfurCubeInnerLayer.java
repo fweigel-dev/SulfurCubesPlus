@@ -1,0 +1,65 @@
+package dev.fweigel.sulfurcubesplus.backport.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.model.geom.EntityModelSet;
+import dev.fweigel.sulfurcubesplus.backport.SulfurCubeBackport;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
+
+public class SulfurCubeInnerLayer extends RenderLayer<SulfurCubeRenderState, SulfurCubeModel> {
+    private static final Identifier SULFUR_CUBE_INNER_LOCATION = SulfurCubeBackport.id("textures/entity/sulfur_cube/sulfur_cube_inner.png");
+    private static final Identifier SULFUR_CUBE_SMALL_INNER_LOCATION = SulfurCubeBackport.id(
+        "textures/entity/sulfur_cube/sulfur_cube_inner_small.png"
+    );
+    private final SulfurCubeModel normalModel;
+    private final SulfurCubeModel smallModel;
+
+    public SulfurCubeInnerLayer(RenderLayerParent<SulfurCubeRenderState, SulfurCubeModel> renderer, EntityModelSet modelSet) {
+        super(renderer);
+        this.normalModel = new SulfurCubeModel(modelSet.bakeLayer(SulfurCubeBackportClient.SULFUR_CUBE_INNER));
+        this.smallModel = new SulfurCubeModel(modelSet.bakeLayer(SulfurCubeBackportClient.SULFUR_CUBE_SMALL_INNER));
+    }
+
+    public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, SulfurCubeRenderState state, float yRot, float xRot) {
+        if (state.wornHeadType == null) {
+            int overlayCoords = state.fuseRemainingTicks > 0.0F && isLit(state.fuseRemainingTicks)
+                ? OverlayTexture.pack(OverlayTexture.u(1.0F), 10)
+                : LivingEntityRenderer.getOverlayCoords(state, 0.0F);
+            if (!state.containedBlock.isEmpty()) {
+                poseStack.pushPose();
+                poseStack.mulPose(Axis.XP.rotationDegrees(180.0F));
+                if (state.isBaby) {
+                    poseStack.scale(0.5F, 0.5F, 0.5F);
+                }
+
+                poseStack.translate(-0.5F, -0.518F, -0.5F);
+                state.containedBlock.submit(poseStack, submitNodeCollector, state.lightCoords, overlayCoords, state.outlineColor);
+                poseStack.popPose();
+            } else if (!state.isInvisible) {
+                Identifier location = state.isBaby ? SULFUR_CUBE_SMALL_INNER_LOCATION : SULFUR_CUBE_INNER_LOCATION;
+                SulfurCubeModel model = state.isBaby ? this.smallModel : this.normalModel;
+                RenderType renderType = RenderTypes.entityTranslucent(location);
+                submitNodeCollector.order(-1).submitModel(model, state, poseStack, renderType, lightCoords, overlayCoords, -1, null, state.outlineColor, null);
+            }
+        }
+    }
+
+    static float getSwellAmount(float fuse) {
+        float g = 1.0F - fuse / 10.0F;
+        g = Math.clamp(g, 0.0F, 1.0F);
+        g *= g;
+        g *= g;
+        return g * 0.3F;
+    }
+
+    private static boolean isLit(float fuse) {
+        return fuse < 0.0F ? false : (int)(fuse / 5.0F) % 2 == 0;
+    }
+}

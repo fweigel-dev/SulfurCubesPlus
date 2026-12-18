@@ -2,8 +2,6 @@ package dev.fweigel.sulfurcubesplus.mixin.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.fweigel.sulfurcubesplus.IGhastSoulRenderState;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.layers.SulfurCubeInnerLayer;
 import net.minecraft.client.renderer.entity.state.SulfurCubeRenderState;
@@ -13,7 +11,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(SulfurCubeInnerLayer.class)
-@Environment(EnvType.CLIENT)
 public class SulfurCubeInnerLayerMixin {
 
     @Inject(

@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "sulfurcubesplus:dried_ghast_hydrates_into_ghast",
+  "environment": "minecraft:default",
+  "structure": "sulfurcubesplus:gametest/platform",
+  "max_ticks": 100
+}

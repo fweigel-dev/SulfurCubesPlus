@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "sulfurcubesplus:swallows_block_from_player",
+  "environment": "minecraft:default",
+  "structure": "sulfurcubesplus:gametest/platform",
+  "max_ticks": 100
+}

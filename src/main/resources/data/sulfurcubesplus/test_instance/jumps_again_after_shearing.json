@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "sulfurcubesplus:jumps_again_after_shearing",
+  "environment": "minecraft:default",
+  "structure": "sulfurcubesplus:gametest/platform",
+  "max_ticks": 300
+}

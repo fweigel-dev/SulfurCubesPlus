@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "sulfurcubesplus:ghast_soul_cannot_rehydrate",
+  "environment": "minecraft:default",
+  "structure": "sulfurcubesplus:gametest/platform",
+  "max_ticks": 100
+}

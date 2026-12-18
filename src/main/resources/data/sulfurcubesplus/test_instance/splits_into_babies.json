@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "sulfurcubesplus:splits_into_babies",
+  "environment": "minecraft:default",
+  "structure": "sulfurcubesplus:gametest/platform",
+  "max_ticks": 100
+}

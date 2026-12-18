@@ -1,0 +1,14 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "dev.fweigel.sulfurcubesplus.remap.mixin",
+	"compatibilityLevel": "${java}",
+	"mixins": [
+		"MappedRegistryMixin",
+		"NamespacedDefaultedWrapperMixin",
+		"NamespacedWrapperMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

@@ -1,0 +1,13 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "dev.fweigel.sulfurcubesplus.backport.mixin",
+	"compatibilityLevel": "${java}",
+	"mixins": [
+		"DispenserBlockMixin",
+		"SpawnPlacementsInvoker"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

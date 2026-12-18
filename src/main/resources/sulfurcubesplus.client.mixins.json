@@ -1,8 +1,9 @@
 {
 	"required": true,
+	"minVersion": "0.8",
 	"package": "dev.fweigel.sulfurcubesplus.mixin.client",
-	"compatibilityLevel": "JAVA_25",
-	"mixins": [
+	"compatibilityLevel": "${java}",
+	"client": [
 		"SulfurCubeRenderStateMixin",
 		"SulfurCubeRendererMixin",
 		"SulfurCubeInnerLayerMixin"

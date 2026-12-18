@@ -1,0 +1,32 @@
+license="CC-BY-4.0"
+
+[[mods]]
+modId="sulfurcubesplus"
+version="${version}"
+displayName="Sulfur Cubes+"
+description='''Extends sulfur cube mechanics — starting with TNT absorption.'''
+authors="fweigel-dev"
+iconFile="assets/sulfurcubesplus/icon.png"
+
+[[mixins]]
+config="sulfurcubesplus.mixins.json"
+
+[[mixins]]
+config="sulfurcubesplus.client.mixins.json"
+
+[[mixins]]
+config="sulfurcubesplus.compat.mixins.json"
+
+[[dependencies.sulfurcubesplus]]
+modId="neoforge"
+type="required"
+versionRange="[${neoforge},)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.sulfurcubesplus]]
+modId="minecraft"
+type="required"
+versionRange="${minecraft}"
+ordering="NONE"
+side="BOTH"

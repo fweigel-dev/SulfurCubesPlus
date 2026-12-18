@@ -1,7 +1,8 @@
 {
 	"required": true,
+	"minVersion": "0.8",
 	"package": "dev.fweigel.sulfurcubesplus.mixin",
-	"compatibilityLevel": "JAVA_25",
+	"compatibilityLevel": "${java}",
 	"mixins": [
 		"AnvilMenuMixin",
 		"HappyGhastMixin",

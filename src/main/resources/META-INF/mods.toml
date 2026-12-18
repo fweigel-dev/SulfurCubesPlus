@@ -1,0 +1,18 @@
+modLoader="javafml"
+loaderVersion="[64,)"
+license="CC-BY-4.0"
+
+[[mods]]
+modId="sulfurcubesplus"
+version="${version}"
+displayName="Sulfur Cubes+"
+description='''Extends sulfur cube mechanics — starting with TNT absorption.'''
+authors="fweigel-dev"
+logoFile="assets/sulfurcubesplus/icon.png"
+
+[[dependencies.sulfurcubesplus]]
+modId="minecraft"
+mandatory=true
+versionRange="${minecraft}"
+ordering="NONE"
+side="BOTH"

@@ -9,7 +9,6 @@ import dev.fweigel.sulfurcubesplus.PhantomCopperBlock;
 import dev.fweigel.sulfurcubesplus.SulfurCubeCommandBlock;
 import dev.fweigel.sulfurcubesplus.SulfurCubeEntityAccess;
 import dev.fweigel.sulfurcubesplus.SulfurCubesPlus;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -26,7 +25,10 @@ import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
+//? if >=26.2 {
 import net.minecraft.world.entity.EntityTypes;
+//?} else
+//import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
@@ -815,7 +817,10 @@ public abstract class SulfurCubeEntityMixin implements ILightHolder, IGhastSoulH
         }
 
         // Redstone rising edge toggles the bulb.
+        //? if >=26.2 {
         boolean powered = level.getBestOwnOrNeighbourSignal(self.blockPosition()) > 0;
+        //?} else
+        //boolean powered = level.getBestNeighborSignal(self.blockPosition()) > 0;
         if (powered && !sulfurcubesplus$wasCopperPowered) {
             sulfurcubesplus$toggleBulb(self, bodyItem);
             bodyItem = self.getItemBySlot(EquipmentSlot.BODY); // refresh after toggle
@@ -1134,7 +1139,10 @@ public abstract class SulfurCubeEntityMixin implements ILightHolder, IGhastSoulH
             return;
         }
         SulfurCube self = (SulfurCube) (Object) this;
+        //? if >=26.2 {
         boolean powered = level.getBestOwnOrNeighbourSignal(self.blockPosition()) > 0;
+        //?} else
+        //boolean powered = level.getBestNeighborSignal(self.blockPosition()) > 0;
         if (powered && !sulfurcubesplus$wasCommandPowered) {
             sulfurcubesplus$getCommandBlock().performCommand(level);
         }
@@ -1192,7 +1200,7 @@ public abstract class SulfurCubeEntityMixin implements ILightHolder, IGhastSoulH
         cir.setReturnValue(InteractionResult.SUCCESS);
         if (player instanceof ServerPlayer serverPlayer) {
             BaseCommandBlock commandBlock = sulfurcubesplus$getCommandBlock();
-            ServerPlayNetworking.send(serverPlayer, new OpenSulfurCubeCommandPayload(
+            SulfurCubesPlus.sendToPlayer(serverPlayer, new OpenSulfurCubeCommandPayload(
                     ((SulfurCube) (Object) this).getId(),
                     commandBlock.getCommand(),
                     commandBlock.isTrackOutput()));
@@ -1233,7 +1241,10 @@ public abstract class SulfurCubeEntityMixin implements ILightHolder, IGhastSoulH
         level.playSound(null, self.getX(), self.getY(), self.getZ(),
                 SoundEvents.GHASTLING_SPAWN, SoundSource.NEUTRAL, 1.0f, 1.0f);
 
+        //? if >=26.2 {
         HappyGhast ghastling = EntityTypes.HAPPY_GHAST.create(level, EntitySpawnReason.NATURAL);
+        //?} else
+        //HappyGhast ghastling = EntityType.HAPPY_GHAST.create(level, EntitySpawnReason.NATURAL);
         if (ghastling == null) return;
 
         ghastling.setBaby(true);
@@ -1267,7 +1278,10 @@ public abstract class SulfurCubeEntityMixin implements ILightHolder, IGhastSoulH
     @Unique
     private static int sulfurcubesplus$cubeSizeForGhast(Entity ghast) {
         float ghastWidth = (float) ghast.getBoundingBox().getXsize();
+        //? if >=26.2 {
         float cubeBaseWidth = EntityTypes.SULFUR_CUBE.getDimensions().width();
+        //?} else
+        //float cubeBaseWidth = dev.fweigel.sulfurcubesplus.backport.SulfurCubeBackport.SULFUR_CUBE.getDimensions().width();
         return Math.max(1, Math.round(ghastWidth / cubeBaseWidth));
     }
 

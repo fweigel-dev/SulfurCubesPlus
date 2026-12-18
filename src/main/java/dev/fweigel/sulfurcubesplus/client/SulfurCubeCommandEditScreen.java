@@ -1,9 +1,6 @@
 package dev.fweigel.sulfurcubesplus.client;
 
 import dev.fweigel.sulfurcubesplus.SetSulfurCubeCommandPayload;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.screens.inventory.AbstractCommandBlockEditScreen;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
@@ -15,8 +12,10 @@ import net.minecraft.world.level.BaseCommandBlock;
  * MinecartCommandBlockEditScreen, but is seeded from a network payload and saves by sending our
  * own {@link SetSulfurCubeCommandPayload} (the vanilla minecart packet only accepts minecarts).
  */
-@Environment(EnvType.CLIENT)
+//? if >=26.2 {
 public class SulfurCubeCommandEditScreen extends AbstractCommandBlockEditScreen {
+//?} else
+//public class SulfurCubeCommandEditScreen extends net.minecraft.client.gui.screens.inventory.MinecartCommandBlockEditScreen {
 
     private final int entityId;
 
@@ -38,20 +37,24 @@ public class SulfurCubeCommandEditScreen extends AbstractCommandBlockEditScreen 
     };
 
     public SulfurCubeCommandEditScreen(int entityId, String command, boolean trackOutput) {
+        //? if <26.2
+        //super(null);
         this.entityId = entityId;
         this.display.setCommand(command);
         this.display.setTrackOutput(trackOutput);
     }
 
     @Override
-    protected BaseCommandBlock getCommandBlock() {
+    public BaseCommandBlock getCommandBlock() {
         return this.display;
     }
 
+    //? if >=26.2 {
     @Override
     protected int getPreviousY() {
         return 150;
     }
+    //?}
 
     @Override
     protected void init() {
@@ -61,7 +64,7 @@ public class SulfurCubeCommandEditScreen extends AbstractCommandBlockEditScreen 
 
     @Override
     protected void populateAndSendPacket() {
-        ClientPlayNetworking.send(new SetSulfurCubeCommandPayload(
+        SulfurCubesPlusClient.sendToServer(new SetSulfurCubeCommandPayload(
                 this.entityId, this.commandEdit.getValue(), getCommandBlock().isTrackOutput()));
     }
 }

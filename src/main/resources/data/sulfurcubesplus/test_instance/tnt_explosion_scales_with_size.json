@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "sulfurcubesplus:tnt_explosion_scales_with_size",
+  "environment": "sulfurcubesplus:scaled_explosion",
+  "structure": "sulfurcubesplus:gametest/arena",
+  "max_ticks": 200
+}

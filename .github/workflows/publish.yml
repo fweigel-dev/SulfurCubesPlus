@@ -17,10 +17,15 @@ env:
   CURSEFORGE_ID: 1507685
 
 jobs:
-  publish:
+  plan:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+      changelog: ${{ steps.release.outputs.changelog }}
+      matrix: ${{ steps.check.outputs.matrix }}
+      any: ${{ steps.check.outputs.any }}
     steps:
       - name: find release
         id: release
@@ -35,100 +40,132 @@ jobs:
             gh release view "$tag" -R "$GITHUB_REPOSITORY" --json body -q .body
             echo "CHANGELOG_EOF"
           } >> "$GITHUB_OUTPUT"
-      - name: check which platforms are missing the release
+      - name: checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.release.outputs.tag }}
+      - name: check which jars are missing on each platform
         id: check
         env:
-          TAG: ${{ steps.release.outputs.tag }}
           EVENT: ${{ github.event_name }}
         run: |
           python3 - <<'PY'
           import json
           import os
+          import tomllib
           import urllib.request
+          from pathlib import Path
 
-          tag = os.environ["TAG"]
-          version = tag.lstrip("vV")
           scheduled = os.environ["EVENT"] == "schedule"
+          props = dict(l.split("=", 1) for l in Path("gradle.properties").read_text().splitlines() if "=" in l and not l.startswith("#"))
+          base, version = props["archives_base_name"].strip(), props["mod_version"].strip()
+          toml = tomllib.loads(Path("stonecutter.properties.toml").read_text())
 
           def get(url):
               req = urllib.request.Request(url, headers={"User-Agent": "fweigel-dev-publish"})
               with urllib.request.urlopen(req, timeout=30) as resp:
                   return json.load(resp)
 
-          def missing(published):
+          def published(fn):
               try:
-                  return not published()
+                  return fn()
               except Exception as e:
                   print(f"Lookup failed: {e}")
-                  return not scheduled
+                  return None if scheduled else set()
 
-          modrinth = missing(lambda: any(
-              v["version_number"] == version
-              for v in get(f"https://api.modrinth.com/v2/project/{os.environ['MODRINTH_ID']}/version")))
-          curseforge = missing(lambda: any(
-              f.get("display", "").endswith(tag) or f"-{version}.jar" in f.get("name", "")
-              for f in get(f"https://api.cfwidget.com/{os.environ['CURSEFORGE_ID']}")["files"]))
+          modrinth = published(lambda: {v["version_number"] for v in get(f"https://api.modrinth.com/v2/project/{os.environ['MODRINTH_ID']}/version")})
+          curseforge = published(lambda: {f.get("name", "") for f in get(f"https://api.cfwidget.com/{os.environ['CURSEFORGE_ID']}")["files"]})
 
-          print(f"{tag}: Modrinth {'missing' if modrinth else 'published'}, CurseForge {'missing' if curseforge else 'published'}")
+          names = {"fabric": "Fabric", "neoforge": "NeoForge", "forge": "Forge"}
+          matrix = []
+          for loader in names:
+              for mc, section in toml.get(loader, {}).items():
+                  number = f"{version}+{mc}-{loader}"
+                  target = {"number": number, "loader": loader, "label": f"{names[loader]} {mc}",
+                            "file": f"build/libs/{base}-{number}.jar", "game_versions": "\n".join(section["mod"]["mc_releases"])}
+                  if modrinth is not None and number not in modrinth:
+                      matrix.append({**target, "platform": "modrinth"})
+                  if curseforge is not None and f"{base}-{number}.jar" not in curseforge:
+                      matrix.append({**target, "platform": "curseforge"})
+
+          for platform in ("modrinth", "curseforge"):
+              missing = [t["number"] for t in matrix if t["platform"] == platform]
+              print(f"missing on {platform}: {', '.join(missing) or 'nothing'}")
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
-              out.write(f"modrinth={str(modrinth).lower()}\n")
-              out.write(f"curseforge={str(curseforge).lower()}\n")
-              out.write(f"any={str(modrinth or curseforge).lower()}\n")
+              out.write(f"matrix={json.dumps({'include': matrix})}\n")
+              out.write(f"any={str(bool(matrix)).lower()}\n")
           PY
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.any == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
       - name: checkout repository
-        if: steps.check.outputs.any == 'true'
         uses: actions/checkout@v4
         with:
-          ref: ${{ steps.release.outputs.tag }}
+          ref: ${{ needs.plan.outputs.tag }}
       - name: validate gradle wrapper
-        if: steps.check.outputs.any == 'true'
         uses: gradle/actions/wrapper-validation@v4
       - name: setup jdk
-        if: steps.check.outputs.any == 'true'
         uses: actions/setup-java@v5
         with:
           java-version: '25'
           distribution: 'oracle'
       - name: make gradle wrapper executable
-        if: steps.check.outputs.any == 'true'
         run: chmod +x ./gradlew
       - name: build
-        if: steps.check.outputs.any == 'true'
         run: ./gradlew build
-      - name: publish to modrinth
-        id: modrinth
-        if: steps.check.outputs.modrinth == 'true'
-        continue-on-error: true
+      - name: store jars
+        uses: actions/upload-artifact@v4
+        with:
+          name: jars
+          path: build/libs/*.jar
+
+  publish:
+    needs: [plan, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    name: ${{ matrix.platform }} ${{ matrix.number }}
+    steps:
+      - name: get jars
+        uses: actions/download-artifact@v4
+        with:
+          name: jars
+          path: build/libs
+      - name: upload
         uses: Kir-Antipov/mc-publish@v3.3
         with:
-          modrinth-id: ${{ env.MODRINTH_ID }}
-          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          modrinth-id: ${{ matrix.platform == 'modrinth' && env.MODRINTH_ID || '' }}
+          modrinth-token: ${{ matrix.platform == 'modrinth' && secrets.MODRINTH_TOKEN || '' }}
           modrinth-unfeature-mode: none
-          files: build/libs/!(*-@(sources|javadoc)).jar
-          name: ${{ env.MOD_NAME }} ${{ steps.release.outputs.tag }}
-          changelog: ${{ steps.release.outputs.changelog }}
-          loaders: fabric
+          curseforge-id: ${{ matrix.platform == 'curseforge' && env.CURSEFORGE_ID || '' }}
+          curseforge-token: ${{ matrix.platform == 'curseforge' && secrets.CURSEFORGE_TOKEN || '' }}
+          files: ${{ matrix.file }}
+          name: ${{ env.MOD_NAME }} ${{ needs.plan.outputs.tag }} ${{ matrix.label }}
+          version: ${{ matrix.number }}
+          version-type: release
+          changelog: ${{ needs.plan.outputs.changelog }}
+          loaders: ${{ matrix.loader }}
+          game-versions: ${{ matrix.game_versions }}
           java: 25
-      - name: publish to curseforge
-        id: curseforge
-        if: steps.check.outputs.curseforge == 'true'
-        continue-on-error: true
-        uses: Kir-Antipov/mc-publish@v3.3
-        with:
-          curseforge-id: ${{ env.CURSEFORGE_ID }}
-          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
-          files: build/libs/!(*-@(sources|javadoc)).jar
-          name: ${{ env.MOD_NAME }} ${{ steps.release.outputs.tag }}
-          changelog: ${{ steps.release.outputs.changelog }}
-          loaders: fabric
-          java: 25
+
+  report:
+    needs: [plan, publish]
+    if: always() && needs.plan.outputs.any == 'true'
+    runs-on: ubuntu-24.04
+    steps:
       - name: report
-        if: always() && steps.check.outputs.any == 'true'
         env:
-          MODRINTH: ${{ steps.modrinth.outcome }}
-          CURSEFORGE: ${{ steps.curseforge.outcome }}
+          RESULT: ${{ needs.publish.result }}
         run: |
-          echo "Modrinth: ${MODRINTH:-already published}, CurseForge: ${CURSEFORGE:-already published}" | tee -a "$GITHUB_STEP_SUMMARY"
-          if [ "$MODRINTH" = failure ] || [ "$CURSEFORGE" = failure ]; then
-            echo "::warning::Upload did not go through. The scheduled run retries every 6 hours."
+          echo "Publish: $RESULT" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$RESULT" != success ]; then
+            echo "::warning::Some uploads did not go through. The scheduled run retries every 6 hours."
           fi

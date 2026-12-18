@@ -3,8 +3,6 @@ package dev.fweigel.sulfurcubesplus.mixin.client;
 import dev.fweigel.sulfurcubesplus.IEndRodRenderState;
 import dev.fweigel.sulfurcubesplus.IGhastSoulHolder;
 import dev.fweigel.sulfurcubesplus.IGhastSoulRenderState;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.entity.SulfurCubeRenderer;
 import net.minecraft.client.renderer.entity.state.SulfurCubeRenderState;
 import net.minecraft.resources.Identifier;
@@ -22,7 +20,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(SulfurCubeRenderer.class)
-@Environment(EnvType.CLIENT)
 public class SulfurCubeRendererMixin {
 
     @Unique

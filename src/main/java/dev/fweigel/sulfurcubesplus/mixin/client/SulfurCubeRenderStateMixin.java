@@ -2,14 +2,11 @@ package dev.fweigel.sulfurcubesplus.mixin.client;
 
 import dev.fweigel.sulfurcubesplus.IEndRodRenderState;
 import dev.fweigel.sulfurcubesplus.IGhastSoulRenderState;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.entity.state.SulfurCubeRenderState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(SulfurCubeRenderState.class)
-@Environment(EnvType.CLIENT)
 public class SulfurCubeRenderStateMixin
         implements IGhastSoulRenderState, IEndRodRenderState {
 

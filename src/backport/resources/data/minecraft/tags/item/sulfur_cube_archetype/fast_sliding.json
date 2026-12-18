@@ -1,0 +1,24 @@
+{
+  "values": [
+    {
+      "id": "minecraft:packed_ice",
+      "required": false
+    },
+    {
+      "id": "minecraft:packed_ice_bricks",
+      "required": false
+    },
+    {
+      "id": "minecraft:chiseled_packed_ice",
+      "required": false
+    },
+    {
+      "id": "minecraft:snow_block",
+      "required": false
+    },
+    {
+      "id": "minecraft:snow_bricks",
+      "required": false
+    }
+  ]
+}

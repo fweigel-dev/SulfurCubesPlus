@@ -17,14 +17,15 @@
 	"environment": "*",
 	"entrypoints": {
 		"main": [
-			"dev.fweigel.sulfurcubesplus.SulfurCubesPlus"
+			"dev.fweigel.sulfurcubesplus.fabric.SulfurCubesPlusFabric"
 		],
 		"client": [
-			"dev.fweigel.sulfurcubesplus.client.SulfurCubesPlusClient"
+			"dev.fweigel.sulfurcubesplus.fabric.SulfurCubesPlusFabricClient"
 		]
 	},
 	"mixins": [
 		"sulfurcubesplus.mixins.json",
+		"sulfurcubesplus.compat.mixins.json",
 		{
 			"config": "sulfurcubesplus.client.mixins.json",
 			"environment": "client"
@@ -32,7 +33,7 @@
 	],
 	"depends": {
 		"fabricloader": ">=0.20.1",
-		"minecraft": ">=26.4",
+		"minecraft": "${minecraft}",
 		"java": ">=21",
 		"fabric-api": "*"
 	}

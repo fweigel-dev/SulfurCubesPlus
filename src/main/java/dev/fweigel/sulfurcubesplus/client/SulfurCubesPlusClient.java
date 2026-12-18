@@ -1,21 +1,24 @@
 package dev.fweigel.sulfurcubesplus.client;
 
 import dev.fweigel.sulfurcubesplus.OpenSulfurCubeCommandPayload;
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
-@Environment(EnvType.CLIENT)
-public class SulfurCubesPlusClient implements ClientModInitializer {
+public final class SulfurCubesPlusClient {
 
-    @Override
-    public void onInitializeClient() {
-        // Server asked us to open the command-edit screen for a command cube.
-        ClientPlayNetworking.registerGlobalReceiver(
-                OpenSulfurCubeCommandPayload.TYPE, (payload, context) ->
-                        context.client().execute(() ->
-                                context.client().setScreenAndShow(new SulfurCubeCommandEditScreen(
-                                        payload.entityId(), payload.command(), payload.trackOutput()))));
+    private SulfurCubesPlusClient() {}
+
+    public static void openCommandScreen(OpenSulfurCubeCommandPayload payload) {
+        Minecraft.getInstance().setScreenAndShow(new SulfurCubeCommandEditScreen(
+                payload.entityId(), payload.command(), payload.trackOutput()));
+    }
+
+    public static void sendToServer(CustomPacketPayload payload) {
+        //? if forge {
+        /*dev.fweigel.sulfurcubesplus.forge.SulfurCubesPlusForge.CHANNEL.send(payload,
+                net.minecraftforge.network.PacketDistributor.SERVER.noArg());
+        *///?} else
+        Minecraft.getInstance().getConnection().send(new ServerboundCustomPayloadPacket(payload));
     }
 }
