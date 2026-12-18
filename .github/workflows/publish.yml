@@ -74,7 +74,7 @@ jobs:
                   return None if scheduled else set()
 
           modrinth = published(lambda: {v["version_number"] for v in get(f"https://api.modrinth.com/v2/project/{os.environ['MODRINTH_ID']}/version")})
-          curseforge = published(lambda: {f.get("name", "") for f in get(f"https://api.cfwidget.com/{os.environ['CURSEFORGE_ID']}")["files"]})
+          curseforge = published(lambda: {f.get("name", "").replace("+", "-") for f in get(f"https://api.cfwidget.com/{os.environ['CURSEFORGE_ID']}")["files"]})
 
           names = {"fabric": "Fabric", "neoforge": "NeoForge", "forge": "Forge"}
           matrix = []
@@ -85,7 +85,7 @@ jobs:
                             "file": f"build/libs/{base}-{number}.jar", "game_versions": "\n".join(section["mod"]["mc_releases"])}
                   if modrinth is not None and number not in modrinth:
                       matrix.append({**target, "platform": "modrinth"})
-                  if curseforge is not None and f"{base}-{number}.jar" not in curseforge:
+                  if curseforge is not None and f"{base}-{number}.jar".replace("+", "-") not in curseforge:
                       matrix.append({**target, "platform": "curseforge"})
 
           for platform in ("modrinth", "curseforge"):
